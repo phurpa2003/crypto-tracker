@@ -1,0 +1,83 @@
+import React, { useState, useEffect } from 'react'
+
+interface Coin{
+  id: string
+  name: string
+  symbol: string
+  image : string
+  current_price : number
+  price_change_percentage_24h : number
+  market_cap : number
+  market_cap_rank : number
+  total_volume : number
+}
+
+function App() {
+  const [coin, setCoins] = useState<Coin[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchCoins = async () : Promise<void> => {
+    setLoading(true)
+    setError(null)
+    try{
+      const response = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_rank&per_page=20&page=1')
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch coins')
+      }
+      const data = await response.json()
+      setCoins(data)
+      setLoading(false)
+    } catch (error: any) {
+      setError('Failed to fetch coins!')
+      setLoading(false)   
+    }
+}
+  useEffect(() => {
+    fetchCoins()
+    const interval = setInterval(fetchCoins, 60000) 
+    return () => clearInterval(interval)
+  }, [])
+
+  const filteredCoins: Coin[] = coin.filter((coin: Coin) => 
+    coin.name.toLowerCase().includes(search.toLowerCase()) || coin.symbol.toLowerCase().includes(search.toLowerCase()))
+
+  return(
+    <div className="container bg-gray-100 mx-auto p-4 min-h-screen max-w-4xl mx-auto">
+      <h1 className="text-3xl font-bold text-center mt-8 mb-6 ">Crypto Tracker</h1>
+      <input
+        type="text"
+        placeholder="Search by name or symbol"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="w-full p-2 mb-4 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+      />
+      {loading && <p className="text-center">Loading...</p>}
+      {error && <p className="text-center text-red-500">{error}</p>}
+
+      {filteredCoins.map((coin: Coin) => (
+        <div key={coin.id} className="flex items-center justify-between p-4 mb-2 bg-white rounded shadow  hover:shadow-md transition duration-200">
+          <div className="flex items-center gap-2">
+            <img src={coin.image} alt={coin.name} className="w-6 h-6 mr-2" />
+            <span className="font-semibold">{coin.market_cap_rank}. </span>
+            <span>{coin.name} ({coin.symbol.toUpperCase()})</span> 
+          </div>
+          <div className="text-right">
+            <p>${coin.current_price.toLocaleString()}</p>
+            <p className={coin.price_change_percentage_24h >= 0 ? 'text-green-500 font-bold' : 'text-red-500 font-bold'}>
+              {coin.price_change_percentage_24h.toFixed(2)}%
+            </p>
+            <p className='text-gray-500 text-sm'>MCap: ${coin.market_cap.toLocaleString()}</p>
+            <p className='text-gray-500 text-sm'>Vol: ${coin.total_volume.toLocaleString()}</p>
+          </div>
+        </div>
+      ))} 
+    </div>
+   )
+      
+
+}
+
+export default App
