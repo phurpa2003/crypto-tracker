@@ -12,17 +12,27 @@ interface Coin{
   total_volume : number
 }
 
+type Currency = 'usd' | 'eur' | 'inr'
+
 function App() {
   const [coin, setCoins] = useState<Coin[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  
+  const [currency, setCurrency] = useState<Currency>('usd')
+
+  const currencySymbols = {
+    usd: '$',
+    eur: '€',
+    inr: '₹'
+    }
 
   const fetchCoins = async () : Promise<void> => {
     setLoading(true)
     setError(null)
     try{
-      const response = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_rank&per_page=20&page=1')
+      const response = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency}&order=market_cap_rank&per_page=20&page=1`)
       
       if (!response.ok) {
         throw new Error('Failed to fetch coins')
@@ -39,7 +49,7 @@ function App() {
     fetchCoins()
     const interval = setInterval(fetchCoins, 60000) 
     return () => clearInterval(interval)
-  }, [])
+  }, [currency])
 
   const filteredCoins: Coin[] = coin.filter((coin: Coin) => 
     coin.name.toLowerCase().includes(search.toLowerCase()) || coin.symbol.toLowerCase().includes(search.toLowerCase()))
@@ -57,6 +67,23 @@ function App() {
       {loading && <p className="text-center">Loading...</p>}
       {error && <p className="text-center text-red-500">{error}</p>}
 
+
+      <div className="flex gap-2 mb-4">
+  {(["usd", "eur", "inr"] as Currency[]).map((c) => (
+    <button
+      key={c}
+      onClick={() => setCurrency(c)}
+      className={`px-4 py-2 rounded-lg font-medium transition duration-200 ${
+        currency === c 
+          ? "bg-blue-500 text-white"      // active
+          : "bg-white text-gray-600 hover:bg-gray-100"  // inactive
+      }`}
+    >
+      {c.toUpperCase()}
+    </button>
+  ))}
+</div>
+
       {filteredCoins.map((coin: Coin) => (
         <div key={coin.id} className="flex items-center justify-between p-4 mb-2 bg-white rounded shadow  hover:shadow-md transition duration-200">
           <div className="flex items-center gap-2">
@@ -65,12 +92,12 @@ function App() {
             <span>{coin.name} ({coin.symbol.toUpperCase()})</span> 
           </div>
           <div className="text-right">
-            <p>${coin.current_price.toLocaleString()}</p>
+            <p>{currencySymbols[currency]}{coin.current_price.toLocaleString()}</p>
             <p className={coin.price_change_percentage_24h >= 0 ? 'text-green-500 font-bold' : 'text-red-500 font-bold'}>
               {coin.price_change_percentage_24h.toFixed(2)}%
             </p>
-            <p className='text-gray-500 text-sm'>MCap: ${coin.market_cap.toLocaleString()}</p>
-            <p className='text-gray-500 text-sm'>Vol: ${coin.total_volume.toLocaleString()}</p>
+            <p className='text-gray-500 text-sm'>MCap: {currencySymbols[currency]}{coin.market_cap.toLocaleString()}</p>
+            <p className='text-gray-500 text-sm'>Vol: {currencySymbols[currency]}{coin.total_volume.toLocaleString()}</p>
           </div>
         </div>
       ))} 
