@@ -1,5 +1,6 @@
 import {useState, useEffect} from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
 
 
@@ -33,6 +34,7 @@ const [coin, setCoin] = useState<CoinDetail | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const { id } = useParams<{ id: string }>()
+    const [chartData, setChartData] = useState<{date: string, price: number}[]>([])
 
 const fetchCoin = async () : Promise<void> => {
     setLoading(true) 
@@ -44,6 +46,14 @@ const fetchCoin = async () : Promise<void> => {
             }
             const data = await response.json()
             setCoin(data)
+
+            const chartResponse = await fetch(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7`)
+            const chartJson = await chartResponse.json()
+            const formatted = chartJson.prices.map(([timestamp, price]: [number, number]) => ({
+            date: new Date(timestamp).toLocaleDateString(),
+            price: Math.round(price)
+            }))
+            setChartData(formatted)
         } catch (err) {
             setError('Failed to fetch coin data')
         } finally {
@@ -73,10 +83,28 @@ const fetchCoin = async () : Promise<void> => {
                             <div 
                                 className="text-gray-600 text-sm leading-relaxed text-left mt-4"
                                 dangerouslySetInnerHTML={{ __html: coin.description.en.split('. ').slice(0, 3).join('. ') + '.' }}
-                            />
-)}
+                            />)}
+                        </div>
+                        <div className="w-full mt-6">
+                            <h2 className="text-xl font-bold mb-4 text-center">7 Day Price Chart</h2>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <LineChart data={chartData}>
+                                <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                                <YAxis domain={['auto', 'auto']} tick={{ fontSize: 12 }} />
+                                <Tooltip />
+                                <Line 
+                                    type="monotone" 
+                                    dataKey="price" 
+                                    stroke="#3b82f6" 
+                                    dot={false}
+                                    strokeWidth={2}
+                                />
+                                </LineChart>
+                             </ResponsiveContainer>
                         </div>
                     </div>
+                    
+                    
                 )}
             </div>
         )}
